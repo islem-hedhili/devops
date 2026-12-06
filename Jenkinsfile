@@ -35,8 +35,21 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        TASK_URL=$(grep ceTaskUrl target/sonar/report-task.txt | cut -d= -f2-)
+                        for i in $(seq 1 30); do
+                            STATUS=$(curl -s -u "$SONAR_AUTH_TOKEN:" "$TASK_URL" | grep -o '"status":"[A-Z_]*"' | head -1 | cut -d'"' -f4)
+                            echo "Etat de l'analyse SonarQube : $STATUS"
+                            [ "$STATUS" = "SUCCESS" ] && break
+                            if [ "$STATUS" = "FAILED" ] || [ "$STATUS" = "CANCELED" ]; then exit 1; fi
+                            sleep 5
+                        done
+                        ANALYSIS_ID=$(curl -s -u "$SONAR_AUTH_TOKEN:" "$TASK_URL" | grep -o '"analysisId":"[^"]*"' | cut -d'"' -f4)
+                        QG=$(curl -s -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?analysisId=$ANALYSIS_ID" | grep -o '"status":"[A-Z]*"' | head -1 | cut -d'"' -f4)
+                        echo "Quality Gate : $QG"
+                        [ "$QG" = "OK" ]
+                    '''
                 }
             }
         }
