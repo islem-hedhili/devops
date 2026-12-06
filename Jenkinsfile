@@ -2,15 +2,21 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
+        stage('GIT') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Build & Tests') {
+        stage('Build') {
             steps {
-                sh 'mvn clean verify'
+                sh 'mvn clean compile'
+            }
+        }
+
+        stage('Tests Unitaires') {
+            steps {
+                sh 'mvn test'
             }
             post {
                 always {
@@ -19,7 +25,7 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('Tests Statiques') {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=devops-backend -Dsonar.projectName=devops-backend'
@@ -32,6 +38,12 @@ pipeline {
                 timeout(time: 5, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
                 }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                sh 'mvn package -DskipTests'
             }
         }
     }
