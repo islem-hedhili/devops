@@ -1,0 +1,43 @@
+services:
+  mysqldb:
+    image: mysql:8
+    container_name: mysql-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: devops_db
+    ports:
+      - "3307:3306"            # 3307 cote VM pour eviter un conflit avec un MySQL local
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .                    # construit l'image a partir du Dockerfile et du jar de target/
+    image: islemhedhili/backend-app:latest
+    container_name: backend-app
+    restart: unless-stopped
+    depends_on:
+      mysqldb:
+        condition: service_healthy   # le backend attend que MySQL soit pret
+    ports:
+      - "8089:8080"            # 8089 cote VM car Jenkins occupe deja le port 8080
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/devops_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    networks:
+      - devops-net
+
+networks:
+  devops-net:
+
+volumes:
+  mysql-data:
