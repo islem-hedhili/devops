@@ -59,5 +59,21 @@ pipeline {
                 sh 'mvn package -DskipTests'
             }
         }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                sh 'docker compose down || true'
+                sh 'docker compose up -d --build'
+            }
+        }
+
+        stage('Verification') {
+            steps {
+                sh 'sleep 30'
+                sh 'docker ps'
+                sh 'docker logs --tail 50 mysql-db'
+                sh 'docker logs --tail 80 backend-app'
+            }
+        }
     }
 }
