@@ -19,8 +19,7 @@ services:
       retries: 10
 
   backend:
-    build: .                    # construit l'image a partir du Dockerfile et du jar de target/
-    image: islemhedhili/backend-app:latest
+    image: islemhedhili/backend-app:latest   # image construite et poussee sur Docker Hub par Jenkins
     container_name: backend-app
     restart: unless-stopped
     depends_on:
